@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mesai &amp; Mola Takip</title>
+  <meta name="description" content="İşe girişini ve molalarını takip et, çıkış saatini hesapla. İlk açılıştan sonra internetsiz de çalışır." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="application-name" content="Mesai Takip" />
+  <meta name="apple-mobile-web-app-title" content="Mesai Takip" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" href="favicon.ico" type="image/x-icon" />
+  <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --surface-muted: #f8fafc;
+      --surface-pill: #f1f5f9;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --input-border: #cbd5e1;
+      --now-bg: #e0e7ff;
+      --now-text: #1d4ed8;
+      --now-active: #c7d2fe;
+      --del-bg: #fee2e2;
+      --del-active: #fecaca;
+      --live-badge-bg: #dcfce7;
+      --live-badge-text: #15803d;
+      --add-hover-bg: #eff6ff;
+      --banner-bg: #fef3c7;
+      --banner-border: #f59e0b;
+      --banner-text: #92400e;
+      --radius: 14px;
+      color-scheme: light;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --card: #151f32;
+      --surface-muted: #0f172a;
+      --surface-pill: #1e293b;
+      --primary: #3b82f6;
+      --primary-dark: #60a5fa;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #f87171;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #263349;
+      --input-border: #334155;
+      --now-bg: rgba(59, 130, 246, 0.22);
+      --now-text: #93c5fd;
+      --now-active: rgba(59, 130, 246, 0.35);
+      --del-bg: rgba(239, 68, 68, 0.18);
+      --del-active: rgba(239, 68, 68, 0.3);
+      --live-badge-bg: rgba(34, 197, 94, 0.22);
+      --live-badge-text: #4ade80;
+      --add-hover-bg: rgba(59, 130, 246, 0.14);
+      --banner-bg: rgba(217, 119, 6, 0.2);
+      --banner-border: #b45309;
+      --banner-text: #fcd34d;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* Üst Özet Paneli */
+    .summary-card {
+      position: sticky;
+      top: 8px;
+      z-index: 100;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px;
+    }
+
+    .summary-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      gap: 8px;
+    }
+
+    .summary-date {
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .summary-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .theme-btn,
+    .reset-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .theme-btn {
+      padding: 6px 9px;
+      font-size: 0.9rem;
+      line-height: 1;
+    }
+
+    .theme-btn:active,
+    .reset-btn:active {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .metric-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-sub {
+      font-size: 0.75rem;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .status-ok { color: #4ade80; }
+    .status-warn { color: #fbbf24; }
+    .status-over { color: #f87171; }
+
+    /* 75 Dakikalık Mola Bar Grafiği */
+    .break-bar-wrapper {
+      margin-top: 14px;
+    }
+
+    .break-bar-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .break-bar-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to right,
+        rgba(34, 197, 94, 0.18) 0%,
+        rgba(34, 197, 94, 0.18) 80%,
+        rgba(234, 179, 8, 0.22) 80%,
+        rgba(234, 179, 8, 0.22) 93.333%,
+        rgba(239, 68, 68, 0.25) 93.333%,
+        rgba(239, 68, 68, 0.25) 100%
+      );
+    }
+
+    .break-bar-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 0%;
+      overflow: hidden;
+      transition: width 0.25s ease;
+    }
+
+    .break-bar-fill-inner {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        to right,
+        #16a34a 0%,
+        #16a34a 80%,
+        #eab308 80%,
+        #eab308 93.333%,
+        #dc2626 93.333%,
+        #dc2626 100%
+      );
+    }
+
+    .break-bar-live {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0%;
+      width: 0%;
+      border-top: 2px dashed #ffffff;
+      border-bottom: 2px dashed #ffffff;
+      border-right: 2px dashed #ffffff;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0.22) 4px,
+        rgba(255, 255, 255, 0.05) 4px,
+        rgba(255, 255, 255, 0.05) 8px
+      );
+      box-sizing: border-box;
+      display: none;
+      transition: left 0.25s ease, width 0.25s ease;
+    }
+
+    .bar-tick-60 {
+      position: absolute;
+      left: 80%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    .bar-tick-70 {
+      position: absolute;
+      left: 93.333%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+    }
+
+    .break-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: #94a3b8;
+      margin-top: 3px;
+      position: relative;
+    }
+
+    /* Yeni Gün Banner */
+    .day-banner {
+      background: var(--banner-bg);
+      border: 1px solid var(--banner-border);
+      color: var(--banner-text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      gap: 8px;
+    }
+
+    .day-banner button {
+      background: #d97706;
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Hızlı Mola Kaydedici */
+    .quick-break-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    .quick-info {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .quick-info strong {
+      color: var(--text);
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .live-badge {
+      display: inline-block;
+      background: var(--live-badge-bg);
+      color: var(--live-badge-text);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 1px 7px;
+      border-radius: 99px;
+      margin-left: 4px;
+    }
+
+    .quick-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-quick {
+      background: var(--warning);
+      color: #fff;
+      border: none;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-quick.active {
+      background: var(--success);
+      animation: pulse 1.8s infinite;
+    }
+
+    .btn-quick-cancel {
+      background: var(--del-bg);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 10px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-quick-cancel:active {
+      background: var(--del-active);
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.4); }
+      70% { box-shadow: 0 0 0 8px rgba(22, 163, 74, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+    }
+
+    /* Widget Ekleme Butonları */
+    .add-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 2px 8px;
+    }
+
+    .add-section-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 14px 2px 8px;
+    }
+
+    .add-section-header .add-section-title {
+      margin: 0;
+    }
+
+    .drag-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .add-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .add-btn {
+      background: var(--card);
+      border: 1.5px dashed var(--input-border);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text);
+    }
+
+    .add-btn:active {
+      background: var(--add-hover-bg);
+      border-color: var(--primary);
+      transform: scale(0.98);
+    }
+
+    .add-btn .icon {
+      font-size: 1.25rem;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .add-btn .label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: block;
+      line-height: 1.2;
+    }
+
+    /* Widget Kartları */
+    .widget-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .widget-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      border-left: 5px solid var(--primary);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, background 0.2s ease;
+    }
+
+    .widget-card.type-start { border-left-color: #3b82f6; }
+    .widget-card.type-pair { border-left-color: #f59e0b; }
+    .widget-card.type-free { border-left-color: #8b5cf6; }
+
+    .widget-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .widget-card.drag-over-top {
+      border-top: 3px solid var(--primary);
+    }
+
+    .widget-card.drag-over-bottom {
+      border-bottom: 3px solid var(--primary);
+    }
+
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+
+    .widget-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .widget-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .drag-handle {
+      touch-action: none;
+      cursor: grab;
+      color: var(--muted);
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      line-height: 1;
+      flex-shrink: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      background: var(--surface-pill);
+      color: var(--text);
+    }
+
+    .widget-title {
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .widget-badge {
+      font-size: 0.75rem;
+      background: var(--surface-pill);
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+
+    .note-toggle-btn {
+      background: var(--surface-pill);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .note-toggle-btn.has-note {
+      background: var(--now-bg);
+      color: var(--now-text);
+      border-color: transparent;
+    }
+
+    .note-toggle-btn.open {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .note-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    .delete-btn {
+      background: var(--del-bg);
+      color: var(--danger);
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .delete-btn:active {
+      background: var(--del-active);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .input-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .input-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      width: 58px;
+      flex-shrink: 0;
+    }
+
+    input[type="time"],
+    input[type="number"],
+    input[type="text"] {
+      flex: 1;
+      padding: 9px 10px;
+      border: 1px solid var(--input-border);
+      border-radius: 9px;
+      font-size: 1rem;
+      background: var(--surface-muted);
+      color: var(--text);
+      min-width: 0;
+    }
+
+    input.note-input {
+      font-size: 0.86rem;
+      padding: 7px 10px;
+      border-style: dashed;
+    }
+
+    input.note-input::placeholder {
+      color: var(--muted);
+      opacity: 0.75;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      border-style: solid;
+      background: var(--card);
+    }
+
+    .note-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .now-btn {
+      background: var(--now-bg);
+      color: var(--now-text);
+      border: none;
+      padding: 9px 11px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .now-btn:active {
+      background: var(--now-active);
+    }
+
+    .preset-mins {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      background: var(--surface-pill);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .preset-btn:active {
+      border-color: var(--primary);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 16px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px dashed var(--input-border);
+    }
+
+    .app-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 16px;
+      margin: 18px 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    #offlineStatus[data-ready]::before {
+      content: "✓";
+      margin-right: 5px;
+      font-weight: bold;
+      color: var(--success);
+    }
+
+    #installApp {
+      border: 0;
+      border-radius: 10px;
+      background: var(--now-bg);
+      color: var(--now-text);
+      padding: 11px 15px;
+      min-height: 44px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #storageWarning {
+      margin: 0 0 12px;
+      padding: 12px;
+      background: var(--banner-bg);
+      color: var(--banner-text);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 400px) {
+      .summary-top, .quick-break-bar, .widget-header { flex-wrap: wrap; }
+      .summary-top-actions, .quick-actions, .widget-header-actions { margin-left: auto; }
+      .summary-date { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Üst Dinamik Özet -->
+  <div class="summary-card">
+    <div class="summary-top">
+      <span class="summary-date" id="todayDateLabel">Bugün</span>
+      <div class="summary-top-actions">
+        <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Tema Değiştir">🌙</button>
+        <button class="reset-btn" onclick="resetDay()">↻ Yeni Gün (Sıfırla)</button>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <span class="metric-label">Kullanılan Mola</span>
+        <span class="metric-value" id="totalBreakDisplay">0 dk</span>
+        <span class="metric-sub status-ok" id="breakStatusDisplay">75 dk hakkınız kaldı</span>
+      </div>
+
+      <div class="metric-box">
+        <span class="metric-label">Çıkış Saati</span>
+        <span class="metric-value" id="exitTimeDisplay">18:00</span>
+        <span class="metric-sub" id="startInfoDisplay" style="color:#cbd5e1;">Giriş: 08:00 (Varsayılan)</span>
+      </div>
+    </div>
+
+    <!-- 75 Dakikalık Mola Bar Grafiği -->
+    <div class="break-bar-wrapper">
+      <div class="break-bar-track" id="breakBarTrack">
+        <div class="break-bar-bg"></div>
+        <div class="break-bar-fill" id="breakBarFill">
+          <div class="break-bar-fill-inner" id="breakBarFillInner"></div>
+        </div>
+        <div class="break-bar-live" id="breakBarLive"></div>
+        <div class="bar-tick-60"></div>
+        <div class="bar-tick-70"></div>
+      </div>
+      <div class="break-bar-labels">
+        <span>0 dk</span>
+        <span style="position:absolute; left:80%; transform:translateX(-50%);">60</span>
+        <span style="position:absolute; left:93.333%; transform:translateX(-50%);">70</span>
+        <span>75</span>
+      </div>
+    </div>
+  </div>
+
+  <p id="storageWarning" role="alert" hidden>
+    Tarayıcı kayıtları saklayamıyor. Bu sayfayı kapatırsan değişikliklerin kaybolabilir.
+  </p>
+
+  <!-- Tarih Değişti Uyarısı -->
+  <div class="day-banner" id="dayBanner">
+    <span>Önceki günden kalan kayıtlar var.</span>
+    <button onclick="resetDay(true)">Sıfırla</button>
+  </div>
+
+  <!-- Tek Tıkla Anlık Mola Başlat/Bitir -->
+  <div class="quick-break-bar">
+    <div class="quick-info" id="quickBreakStatus">
+      <strong>Anlık Mola Kaydedici</strong>
+      Molaya çıkarken tek dokunuşla başlatın
+    </div>
+    <div class="quick-actions" id="quickActions">
+      <button class="btn-quick" id="quickBreakBtn" onclick="toggleQuickBreak()">Molaya Çık</button>
+    </div>
+  </div>
+
+  <!-- Widget Ekleme Alanı -->
+  <div class="add-section-title">Kayıt Ekle</div>
+  <div class="add-buttons">
+    <button class="add-btn" onclick="addWidget('start')">
+      <span class="icon">🏢</span>
+      <span class="label">İşe Giriş Saati</span>
+    </button>
+    <button class="add-btn" onclick="addWidget('pair')">
+      <span class="icon">🚪</span>
+      <span class="label">Çıkış – Giriş Çifti</span>
+    </button>
+    <button class="add-btn" onclick="addWidget('free')">
+      <span class="icon">☕</span>
+      <span class="label">Mola (Dakika)</span>
+    </button>
+  </div>
+
+  <!-- Biriktirilen Widget Listesi -->
+  <div class="add-section-header">
+    <div class="add-section-title">Günlük Kayıtlarım</div>
+    <span class="drag-hint" id="dragHint" style="display:none;">⠿ Tutup sürükleyerek sıralayın</span>
+  </div>
+  <div class="widget-list" id="widgetList"></div>
+
+  <div class="app-tools">
+    <span id="offlineStatus" role="status">Çevrimdışı kullanım hazırlanıyor…</span>
+    <button type="button" id="installApp" hidden>Uygulamayı yükle</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "mesai_takip_v4";
+  const THEME_KEY = "mesai_takip_theme";
+  const DEFAULT_START_MIN = 8 * 60;      // 08:00 -> 480 dk
+  const STANDARD_EXIT_MIN = 18 * 60;     // 18:00 -> 1080 dk
+  const ALLOWED_BREAK_MIN = 75;          // 1 saat 15 dk -> 75 dk
+
+  const TURKISH_DAYS = [
+    "Pazar",
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi"
+  ];
+
+  let state = {
+    date: getTodayStr(),
+    activeBreakStart: null,
+    widgets: []
+  };
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function readSetting(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      document.getElementById("storageWarning").hidden = false;
+      return null;
+    }
+  }
+
+  function writeSetting(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      document.getElementById("storageWarning").hidden = false;
+    }
+  }
+
+  // Tema Yönetimi
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.body.classList.toggle("dark", isDark);
+    const btn = document.getElementById("themeToggleBtn");
+    if (btn) {
+      btn.textContent = isDark ? "☀️" : "🌙";
+      btn.title = isDark ? "Açık Temaya Geç" : "Karanlık Temaya Geç";
+    }
+  }
+
+  function initTheme() {
+    const savedTheme = readSetting(THEME_KEY);
+    if (savedTheme === "dark" || savedTheme === "light") {
+      applyTheme(savedTheme);
+    } else {
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      applyTheme(prefersDark ? "dark" : "light");
+    }
+  }
+
+  function toggleTheme() {
+    const nextTheme = document.body.classList.contains("dark") ? "light" : "dark";
+    writeSetting(THEME_KEY, nextTheme);
+    applyTheme(nextTheme);
+  }
+
+  function getTodayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatDateWithDayTR(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    const dayName = TURKISH_DAYS[dateObj.getDay()];
+    const dd = String(d).padStart(2, "0");
+    const mm = String(m).padStart(2, "0");
+    return `${dd}.${mm}.${y} ${dayName}`;
+  }
+
+  function getCurrentTimeStr() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+  }
+
+  function timeToMinutes(timeStr) {
+    if (!timeStr || !timeStr.includes(":")) return null;
+    const [h, m] = timeStr.split(":").map(Number);
+    if (isNaN(h) || isNaN(m)) return null;
+    return h * 60 + m;
+  }
+
+  function minutesToTime(totalMins) {
+    let mins = ((totalMins % 1440) + 1440) % 1440;
+    const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+    const mm = String(mins % 60).padStart(2, "0");
+    return `${hh}:${mm}`;
+  }
+
+  function formatDuration(mins) {
+    if (mins < 60) return `${mins} dk`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m === 0 ? `${h} sa` : `${h} sa ${m} dk`;
+  }
+
+  function saveState() {
+    writeSetting(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function loadState() {
+    const raw = readSetting(STORAGE_KEY) || readSetting("mesai_takip_v3") || readSetting("mesai_takip_v2");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state = {
+          date: parsed.date || getTodayStr(),
+          activeBreakStart: parsed.activeBreakStart || null,
+          widgets: Array.isArray(parsed.widgets) ? parsed.widgets : []
+        };
+      } catch (e) {
+        console.error("Veri okunamadı:", e);
+      }
+    }
+
+    document.getElementById("todayDateLabel").textContent = formatDateWithDayTR(getTodayStr());
+
+    if (state.date !== getTodayStr() && (state.widgets.length > 0 || state.activeBreakStart)) {
+      document.getElementById("dayBanner").style.display = "flex";
+    }
+  }
+
+  function addWidget(type, customData = {}) {
+    if (type === "start") {
+      const existing = state.widgets.find(w => w.type === "start");
+      if (existing) {
+        alert("Zaten bir 'İşe Giriş Saati' kartınız var. Mevcut kart üzerinden güncelleyebilirsiniz.");
+        return;
+      }
+    }
+
+    const id = Date.now().toString() + Math.random().toString(36).slice(2, 6);
+
+    if (type === "start") {
+      state.widgets.unshift({
+        id,
+        type: "start",
+        time: customData.time || getCurrentTimeStr(),
+        note: customData.note || "",
+        noteOpen: false
+      });
+    } else if (type === "pair") {
+      state.widgets.push({
+        id,
+        type: "pair",
+        outTime: customData.outTime || getCurrentTimeStr(),
+        inTime: customData.inTime || "",
+        note: customData.note || "",
+        noteOpen: false
+      });
+    } else if (type === "free") {
+      state.widgets.push({
+        id,
+        type: "free",
+        minutes: customData.minutes !== undefined ? customData.minutes : 15,
+        note: customData.note || "",
+        noteOpen: false
+      });
+    }
+
+    saveState();
+    render();
+  }
+
+  function removeWidget(id) {
+    state.widgets = state.widgets.filter(w => w.id !== id);
+    saveState();
+    render();
+  }
+
+  function toggleNote(id) {
+    const w = state.widgets.find(item => item.id === id);
+    if (!w) return;
+    w.noteOpen = !w.noteOpen;
+    saveState();
+    render();
+    if (w.noteOpen) {
+      const inputEl = document.getElementById(`note-input-${id}`);
+      if (inputEl) inputEl.focus();
+    }
+  }
+
+  function updateWidgetField(id, field, value) {
+    const w = state.widgets.find(item => item.id === id);
+    if (!w) return;
+    w[field] = field === "minutes" ? Math.max(0, parseInt(value || "0", 10)) : value;
+    saveState();
+    if (field === "note") {
+      const toggleBtn = document.getElementById(`note-btn-${id}`);
+      if (toggleBtn) {
+        const hasText = (w.note || "").trim().length > 0;
+        toggleBtn.classList.toggle("has-note", hasText);
+        const dotEl = toggleBtn.querySelector(".note-dot");
+        if (dotEl) dotEl.style.display = hasText ? "inline-block" : "none";
+      }
+    } else {
+      calculateAndUpdateSummary();
+      updateWidgetBadges();
+    }
+  }
+
+  function setNowToWidget(id, field) {
+    const nowStr = getCurrentTimeStr();
+    const w = state.widgets.find(item => item.id === id);
+    if (!w) return;
+    w[field] = nowStr;
+    saveState();
+    render();
+  }
+
+  function addPresetMinutes(id, addMins) {
+    const w = state.widgets.find(item => item.id === id);
+    if (!w) return;
+    w.minutes = (parseInt(w.minutes || 0, 10)) + addMins;
+    saveState();
+    render();
+  }
+
+  function toggleQuickBreak() {
+    const now = getCurrentTimeStr();
+    if (!state.activeBreakStart) {
+      state.activeBreakStart = now;
+    } else {
+      addWidget("pair", {
+        outTime: state.activeBreakStart,
+        inTime: now,
+        note: ""
+      });
+      state.activeBreakStart = null;
+    }
+    saveState();
+    render();
+  }
+
+  function cancelQuickBreak() {
+    state.activeBreakStart = null;
+    saveState();
+    render();
+  }
+
+  function resetDay(skipConfirm = false) {
+    if (!skipConfirm && !confirm("Tüm kayıtlar silinip yeni güne sıfırlansın mı?")) {
+      return;
+    }
+    state = {
+      date: getTodayStr(),
+      activeBreakStart: null,
+      widgets: []
+    };
+    document.getElementById("dayBanner").style.display = "none";
+    document.getElementById("todayDateLabel").textContent = formatDateWithDayTR(getTodayStr());
+    saveState();
+    render();
+  }
+
+  function getLateArrivalMinutes(w) {
+    const startM = timeToMinutes(w.time);
+    if (startM === null) return 0;
+    return Math.max(0, startM - DEFAULT_START_MIN);
+  }
+
+  function getPairDuration(w) {
+    const outM = timeToMinutes(w.outTime);
+    const inM = timeToMinutes(w.inTime);
+    if (outM === null || inM === null) return 0;
+    let diff = inM - outM;
+    if (diff < 0) diff += 1440;
+    return diff;
+  }
+
+  function getActiveLiveBreakMinutes() {
+    if (!state.activeBreakStart) return 0;
+    const startM = timeToMinutes(state.activeBreakStart);
+    const nowM = timeToMinutes(getCurrentTimeStr());
+    if (startM === null || nowM === null) return 0;
+    let diff = nowM - startM;
+    if (diff < 0) diff += 1440;
+    return diff;
+  }
+
+  function updateBreakBar(recordedBreak, liveBreak) {
+    const track = document.getElementById("breakBarTrack");
+    const fill = document.getElementById("breakBarFill");
+    const fillInner = document.getElementById("breakBarFillInner");
+    const liveEl = document.getElementById("breakBarLive");
+
+    const trackWidth = track.offsetWidth || 300;
+    fillInner.style.width = trackWidth + "px";
+
+    const recordedPct = Math.min(100, (recordedBreak / ALLOWED_BREAK_MIN) * 100);
+    fill.style.width = recordedPct + "%";
+
+    if (state.activeBreakStart && liveBreak > 0 && recordedPct < 100) {
+      const remainingPct = 100 - recordedPct;
+      const livePct = Math.min(remainingPct, (liveBreak / ALLOWED_BREAK_MIN) * 100);
+      liveEl.style.display = "block";
+      liveEl.style.left = recordedPct + "%";
+      liveEl.style.width = livePct + "%";
+    } else {
+      liveEl.style.display = "none";
+    }
+  }
+
+  function calculateAndUpdateSummary() {
+    const startWidget = state.widgets.find(w => w.type === "start");
+    let startMin = DEFAULT_START_MIN;
+    let isDefaultStart = true;
+
+    if (startWidget && timeToMinutes(startWidget.time) !== null) {
+      startMin = timeToMinutes(startWidget.time);
+      isDefaultStart = false;
+    }
+
+    let totalBreak = 0;
+    state.widgets.forEach(w => {
+      if (w.type === "start") {
+        totalBreak += getLateArrivalMinutes(w);
+      } else if (w.type === "pair") {
+        totalBreak += getPairDuration(w);
+      } else if (w.type === "free") {
+        totalBreak += Number(w.minutes) || 0;
+      }
+    });
+
+    const liveBreak = getActiveLiveBreakMinutes();
+    const effectiveTotalWithLive = totalBreak + liveBreak;
+
+    const extraMinutes = Math.max(0, effectiveTotalWithLive - ALLOWED_BREAK_MIN);
+    const exitMin = STANDARD_EXIT_MIN + extraMinutes;
+
+    document.getElementById("totalBreakDisplay").textContent = formatDuration(effectiveTotalWithLive);
+    document.getElementById("exitTimeDisplay").textContent = minutesToTime(exitMin);
+
+    const startInfoEl = document.getElementById("startInfoDisplay");
+    if (isDefaultStart) {
+      startInfoEl.textContent = "Giriş: 08:00 (Varsayılan)";
+    } else {
+      const lateM = getLateArrivalMinutes(startWidget);
+      startInfoEl.textContent = lateM > 0
+        ? `Giriş: ${minutesToTime(startMin)} (+${lateM} dk mola)`
+        : `Giriş: ${minutesToTime(startMin)}`;
+    }
+
+    const statusEl = document.getElementById("breakStatusDisplay");
+    const diff = ALLOWED_BREAK_MIN - effectiveTotalWithLive;
+
+    if (diff > 15) {
+      statusEl.textContent = `${diff} dk hakkınız kaldı`;
+      statusEl.className = "metric-sub status-ok";
+    } else if (diff >= 0) {
+      statusEl.textContent = `Dikkat: ${diff} dk kaldı`;
+      statusEl.className = "metric-sub status-warn";
+    } else {
+      statusEl.textContent = `Limit +${Math.abs(diff)} dk aşıldı!`;
+      statusEl.className = "metric-sub status-over";
+    }
+
+    updateBreakBar(totalBreak, liveBreak);
+  }
+
+  function updateWidgetBadges() {
+    state.widgets.forEach(w => {
+      const badgeEl = document.getElementById(`badge-${w.id}`);
+      if (!badgeEl) return;
+      if (w.type === "start") {
+        const late = getLateArrivalMinutes(w);
+        badgeEl.textContent = late > 0 ? `+${late} dk geç giriş` : "Zamanında";
+      } else if (w.type === "pair") {
+        const dur = getPairDuration(w);
+        badgeEl.textContent = w.inTime ? `${dur} dk` : "Dönüş bekleniyor";
+      } else if (w.type === "free") {
+        badgeEl.textContent = `${w.minutes || 0} dk`;
+      }
+    });
+  }
+
+  function renderQuickBreakBar() {
+    const quickInfo = document.getElementById("quickBreakStatus");
+    const quickActions = document.getElementById("quickActions");
+
+    if (state.activeBreakStart) {
+      const liveMins = getActiveLiveBreakMinutes();
+      quickInfo.innerHTML = `<strong>Moladasınız <span class="live-badge">${liveMins} dk geçti</span></strong>Çıkış: ${state.activeBreakStart} • Dönünce bitirin`;
+      quickActions.innerHTML = `
+        <button class="btn-quick active" onclick="toggleQuickBreak()">Döndüm (Bitir)</button>
+        <button class="btn-quick-cancel" onclick="cancelQuickBreak()" title="Anlık molayı iptal et">İptal</button>
+      `;
+    } else {
+      quickInfo.innerHTML = `<strong>Anlık Mola Kaydedici</strong>Molaya çıkarken tek dokunuşla başlatın`;
+      quickActions.innerHTML = `
+        <button class="btn-quick" onclick="toggleQuickBreak()">Molaya Çık</button>
+      `;
+    }
+  }
+
+  // Sürükle-Bırak
+  let dragState = null;
+
+  function initDragAndDrop() {
+    const listEl = document.getElementById("widgetList");
+    const handles = listEl.querySelectorAll(".drag-handle");
+
+    handles.forEach(handle => {
+      handle.addEventListener("pointerdown", (e) => {
+        if (state.widgets.length < 2) return;
+        e.preventDefault();
+
+        const card = handle.closest(".widget-card");
+        const fromIndex = Number(card.dataset.index);
+
+        dragState = {
+          fromIndex,
+          toIndex: fromIndex,
+          card
+        };
+
+        card.classList.add("dragging");
+        handle.setPointerCapture(e.pointerId);
+
+        const onPointerMove = (moveEvent) => {
+          if (!dragState) return;
+          const cards = Array.from(listEl.querySelectorAll(".widget-card"));
+          cards.forEach(c => c.classList.remove("drag-over-top", "drag-over-bottom"));
+
+          const y = moveEvent.clientY;
+          let targetIndex = dragState.fromIndex;
+
+          for (let i = 0; i < cards.length; i++) {
+            const rect = cards[i].getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (y < midY) {
+              targetIndex = i;
+              if (i !== dragState.fromIndex) {
+                cards[i].classList.add("drag-over-top");
+              }
+              break;
+            }
+            if (i === cards.length - 1) {
+              targetIndex = i;
+              if (i !== dragState.fromIndex) {
+                cards[i].classList.add("drag-over-bottom");
+              }
+            }
+          }
+
+          dragState.toIndex = targetIndex;
+        };
+
+        const endDrag = () => {
+          if (!dragState) return;
+          const { fromIndex: from, toIndex: to, card: draggedCard } = dragState;
+          draggedCard.classList.remove("dragging");
+          listEl.querySelectorAll(".widget-card").forEach(c => {
+            c.classList.remove("drag-over-top", "drag-over-bottom");
+          });
+
+          handle.removeEventListener("pointermove", onPointerMove);
+          handle.removeEventListener("pointerup", endDrag);
+          handle.removeEventListener("pointercancel", endDrag);
+          dragState = null;
+
+          if (from !== to) {
+            const [moved] = state.widgets.splice(from, 1);
+            state.widgets.splice(to, 0, moved);
+            saveState();
+            render();
+          }
+        };
+
+        handle.addEventListener("pointermove", onPointerMove);
+        handle.addEventListener("pointerup", endDrag);
+        handle.addEventListener("pointercancel", endDrag);
+      });
+    });
+  }
+
+  function renderHeaderActions(w) {
+    const hasNote = (w.note || "").trim().length > 0;
+    const isOpen = Boolean(w.noteOpen);
+    const btnClasses = ["note-toggle-btn"];
+    if (hasNote) btnClasses.push("has-note");
+    if (isOpen) btnClasses.push("open");
+
+    return `
+      <div class="widget-header-actions">
+        <button id="note-btn-${w.id}" class="${btnClasses.join(" ")}" onclick="toggleNote('${w.id}')" title="Not alanını aç/kapat">
+          <span class="note-dot" style="display:${hasNote ? "inline-block" : "none"};"></span>Not
+        </button>
+        <button class="delete-btn" onclick="removeWidget('${w.id}')" title="Sil">✕</button>
+      </div>
+    `;
+  }
+
+  function renderNoteRow(w, placeholderText) {
+    if (!w.noteOpen) return "";
+    const noteVal = escapeHtml(w.note || "");
+    return `
+      <div class="input-row note-row">
+        <span class="input-label">Not:</span>
+        <input id="note-input-${w.id}" type="text" class="note-input" maxlength="80" placeholder="${placeholderText}" value="${noteVal}" oninput="updateWidgetField('${w.id}', 'note', this.value)" />
+      </div>
+    `;
+  }
+
+  function render() {
+    renderQuickBreakBar();
+
+    const dragHintEl = document.getElementById("dragHint");
+    dragHintEl.style.display = state.widgets.length > 1 ? "inline" : "none";
+
+    const listEl = document.getElementById("widgetList");
+    if (state.widgets.length === 0) {
+      listEl.innerHTML = `<div class="empty-state">Henüz kayıt eklenmedi.<br/>Sabah <b>08:00</b> giriş ve <b>0 dk</b> mola varsayılıyor.<br/>Yukarıdaki butonlardan dilediğiniz kartı ekleyebilirsiniz.</div>`;
+    } else {
+      listEl.innerHTML = state.widgets.map((w, index) => {
+        if (w.type === "start") {
+          const late = getLateArrivalMinutes(w);
+          const badgeText = late > 0 ? `+${late} dk geç giriş` : "Zamanında";
+          return `<div class="widget-card type-start" data-index="${index}">
+            <div class="widget-header">
+              <div class="widget-title-group">
+                <span class="drag-handle" title="Sıralamak için sürükleyin">⠿</span>
+                <div class="widget-title">🏢 İşe Giriş Saati <span class="widget-badge" id="badge-${w.id}">${badgeText}</span></div>
+              </div>
+              ${renderHeaderActions(w)}
+            </div>
+            <div class="input-row">
+              <span class="input-label">Giriş:</span>
+              <input type="time" value="${w.time}" oninput="updateWidgetField('${w.id}', 'time', this.value)" />
+              <button class="now-btn" onclick="setNowToWidget('${w.id}', 'time')">Şimdi</button>
+            </div>
+            ${renderNoteRow(w, "Açıklama ekle (örn: Trafik, doktor...)")}
+          </div>`;
+        }
+
+        if (w.type === "pair") {
+          const dur = getPairDuration(w);
+          const badgeText = w.inTime ? `${dur} dk` : "Dönüş bekleniyor";
+          return `<div class="widget-card type-pair" data-index="${index}">
+            <div class="widget-header">
+              <div class="widget-title-group">
+                <span class="drag-handle" title="Sıralamak için sürükleyin">⠿</span>
+                <div class="widget-title">🚪 Çıkış – Giriş <span class="widget-badge" id="badge-${w.id}">${badgeText}</span></div>
+              </div>
+              ${renderHeaderActions(w)}
+            </div>
+            <div class="input-row">
+              <span class="input-label">Çıkış:</span>
+              <input type="time" value="${w.outTime}" oninput="updateWidgetField('${w.id}', 'outTime', this.value)" />
+              <button class="now-btn" onclick="setNowToWidget('${w.id}', 'outTime')">Şimdi</button>
+            </div>
+            <div class="input-row">
+              <span class="input-label">Dönüş:</span>
+              <input type="time" value="${w.inTime}" oninput="updateWidgetField('${w.id}', 'inTime', this.value)" />
+              <button class="now-btn" onclick="setNowToWidget('${w.id}', 'inTime')">Şimdi</button>
+            </div>
+            ${renderNoteRow(w, "Açıklama ekle (örn: Öğle yemeği, banka...)")}
+          </div>`;
+        }
+
+        if (w.type === "free") {
+          return `<div class="widget-card type-free" data-index="${index}">
+            <div class="widget-header">
+              <div class="widget-title-group">
+                <span class="drag-handle" title="Sıralamak için sürükleyin">⠿</span>
+                <div class="widget-title">☕ Mola (Dakika) <span class="widget-badge" id="badge-${w.id}">${w.minutes} dk</span></div>
+              </div>
+              ${renderHeaderActions(w)}
+            </div>
+            <div class="input-row">
+              <span class="input-label">Süre (dk):</span>
+              <input type="number" min="0" inputmode="numeric" value="${w.minutes}" oninput="updateWidgetField('${w.id}', 'minutes', this.value)" />
+            </div>
+            <div class="preset-mins">
+              <button class="preset-btn" onclick="addPresetMinutes('${w.id}', 5)">+5 dk</button>
+              <button class="preset-btn" onclick="addPresetMinutes('${w.id}', 10)">+10 dk</button>
+              <button class="preset-btn" onclick="addPresetMinutes('${w.id}', 15)">+15 dk</button>
+              <button class="preset-btn" onclick="addPresetMinutes('${w.id}', 30)">+30 dk</button>
+            </div>
+            ${renderNoteRow(w, "Açıklama ekle (örn: Çay molası, telefon...)")}
+          </div>`;
+        }
+      }).join("");
+
+      initDragAndDrop();
+    }
+
+    calculateAndUpdateSummary();
+  }
+
+  setInterval(() => {
+    if (state.activeBreakStart) {
+      renderQuickBreakBar();
+      calculateAndUpdateSummary();
+    }
+  }, 15000);
+
+  window.addEventListener("resize", () => {
+    calculateAndUpdateSummary();
+  });
+
+  initTheme();
+  loadState();
+  render();
+</script>
+<script>
+  (() => {
+    const status = document.getElementById("offlineStatus");
+    const installButton = document.getElementById("installApp");
+    let installPrompt;
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.hidden = !status.hasAttribute("data-ready");
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (!installPrompt) return;
+      const prompt = installPrompt;
+      installPrompt = null;
+      installButton.hidden = true;
+      await prompt.prompt();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installButton.hidden = true;
+      installPrompt = null;
+    });
+
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) {
+      status.textContent = "Çevrimdışı kullanım için bağlantıyı Chrome’da aç.";
+      return;
+    }
+
+    function showFailure() {
+      if (!status.hasAttribute("data-ready")) {
+        status.textContent = "Çevrimdışı kullanım hazır değil. İnternete bağlanıp sayfayı yenile.";
+      }
+    }
+
+    const slowStart = setTimeout(showFailure, 30000);
+    const scope = new URL("./", location.href).href;
+    navigator.serviceWorker.register("./sw.js", {scope, updateViaCache: "none"})
+      .then(() => navigator.serviceWorker.ready)
+      .then(async registration => {
+        // Yalnızca bu projenin ana sayfası gerçekten saklandıysa hazır göster.
+        if (registration.scope !== scope || !(await caches.match(scope))) {
+          showFailure();
+          return;
+        }
+        clearTimeout(slowStart);
+        status.textContent = "Çevrimdışı kullanıma hazır";
+        status.setAttribute("data-ready", "");
+        installButton.hidden = !installPrompt;
+      })
+      .catch(showFailure);
+  })();
+</script>
+</body>
+</html>
